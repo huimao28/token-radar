@@ -12,7 +12,12 @@
   var DATA = window.RADAR;
   if (!DATA) return;
   var app = document.getElementById('board');
-  var state = { q: '', category: 'all', chain: 'all', watchlistOnly: false, tab: 'pre-token', sort: 'implied', dir: -1, selected: null };
+  var state = { q: '', category: 'all', chain: 'all', watchlistOnly: false, tab: 'pre-token', sort: 'implied', dir: -1, selected: null, sandbox: null };
+  // The sandbox starts at the board's own constants: move a slider and the
+  // what-if list below recomputes from the same snapshot figures.
+  function sandboxDefaults() {
+    return { growth_weight: DATA.model.growth_weight, log_scale: DATA.model.log_scale, maturity_tau: DATA.model.maturity_tau };
+  }
   var WATCHLIST = {};
   (DATA.watchlist || []).forEach(function (s) { WATCHLIST[s] = true; });
 
@@ -370,6 +375,70 @@
     );
   }
 
+  // The model sandbox: a what-if panel. It never touches the board above,
+  // which stays exactly what board.json carries. Move a slider and the five
+  // rows below recompute from the same snapshot figures under your constants,
+  // so you can see how much the ranking leans on each one.
+  function sandboxPanel() {
+    var sb = state.sandbox || sandboxDefaults();
+    var model = Object.assign({}, DATA.model, sb);
+    var ranked = DATA.rows.map(function (r) {
+      return { row: r, value: impliedOf(r, model) };
+    }).sort(function (a, b) {
+      return b.value - a.value || (a.row.slug < b.row.slug ? -1 : a.row.slug > b.row.slug ? 1 : 0);
+    }).slice(0, 5);
+    function slider(label, key, min, max, step, fmt) {
+      var input = el('input', { type: 'range', min: String(min), max: String(max), step: String(step), value: String(sb[key]), 'aria-label': label });
+      input.addEventListener('input', function () {
+        state.sandbox = Object.assign({}, state.sandbox || sandboxDefaults(), { [key]: Number(input.value) });
+        render();
+      });
+      return el('div', { class: 'sandbox-field' },
+        el('label', null, el('span', { text: label }), el('b', { class: 'num', text: fmt(sb[key]) })),
+        input
+      );
+    }
+    return el('section', { class: 'panel sandbox' },
+      el('h2', { text: 'Try the model yourself' }),
+      el('p', { class: 'sub', text: 'A what-if sandbox. These sliders change nothing in the board above, which stays exactly what board.json carries. The five rows below recompute under your constants, so you can see how much the ranking leans on each one.' }),
+      el('div', { class: 'sandbox-sliders' },
+        slider('Growth weight: how much a seven-day move counts', 'growth_weight', 0.2, 1.5, 0.05, function (v) { return v.toFixed(2) + 'x'; }),
+        slider('Log-scale base: what $100M of TVL is worth before the log', 'log_scale', 50000000, 200000000, 5000000, function (v) { return '$' + Math.round(v / 1e6) + 'M'; }),
+        slider('Maturity horizon: how fast age stops adding value', 'maturity_tau', 180, 730, 5, function (v) { return Math.round(v) + ' days'; })
+      ),
+      el('div', { class: 'sandbox-actions' },
+        el('button', { class: 'button', type: 'button', text: 'Reset to radar-2', onclick: function () { state.sandbox = null; render(); } }),
+        el('button', { class: 'button primary', type: 'button', text: 'Download the board as CSV', onclick: downloadCsv })
+      ),
+      el('ol', { class: 'sandbox-top' }, ranked.map(function (x, i) {
+        var moved = x.row.rank - (i + 1);
+        var note = moved === 0 ? 'same rank' : (moved > 0 ? 'up ' + moved : 'down ' + (-moved));
+        return el('li', null,
+          el('b', { text: (i + 1) + '. ' + x.row.name }),
+          el('span', { class: 'num', text: fmtUsd(x.value) + ' (' + note + ', board rank ' + x.row.rank + ')' })
+        );
+      }))
+    );
+  }
+
+  // The board the filters show, as a CSV download: rank, name, category,
+  // chains, TVL, seven-day change, age and implied value, in board order.
+  function downloadCsv() {
+    var lines = [['rank', 'name', 'category', 'chains', 'tvl_usd', 'change_7d', 'age_days', 'implied_value_usd'].join(',')];
+    sortedRows(rows()).forEach(function (r) {
+      var cells = [r.rank, r.name, r.category || '', (r.chains || []).join(';'), r.tvl_usd, r.change_7d === null ? '' : r.change_7d, r.age_days === null ? '' : r.age_days, r.implied_value_usd];
+      lines.push(cells.map(function (c) { var s = String(c); return s.indexOf(',') >= 0 || s.indexOf('"') >= 0 ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','));
+    });
+    var blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'token-radar-board.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
   var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
   dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
 
@@ -426,7 +495,7 @@
     shell.appendChild(lede());
     shell.appendChild(controls());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
-    if (state.tab === 'pre-token') shell.appendChild(modelPanel());
+    if (state.tab === 'pre-token') { shell.appendChild(modelPanel()); shell.appendChild(sandboxPanel()); }
     app.appendChild(shell);
     app.setAttribute('aria-busy', 'false');
     if (!dialog.isConnected) app.appendChild(dialog);

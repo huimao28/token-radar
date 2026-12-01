@@ -115,6 +115,18 @@ tbody tr[data-selected="true"] { background: var(--surface-3); }
 
 .model { margin-top: var(--step-4); padding: var(--step-5); display: grid; gap: var(--step-3); }
 .formula { font-family: var(--font-num); font-size: 13px; line-height: 1.7; color: var(--accent); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--step-3) var(--step-4); overflow-wrap: anywhere; }
+
+.sandbox { margin-top: var(--step-4); padding: var(--step-5); display: grid; gap: var(--step-3); }
+.sandbox-sliders { display: grid; gap: var(--step-3); }
+.sandbox-field { display: grid; gap: var(--step-1); }
+.sandbox-field label { display: flex; justify-content: space-between; gap: var(--step-3); font-size: 13px; color: var(--muted); }
+.sandbox-field label b { color: var(--ink); font-family: var(--font-num); }
+.sandbox-field input[type="range"] { width: 100%; accent-color: var(--accent); }
+.sandbox-actions { display: flex; gap: var(--step-2); flex-wrap: wrap; }
+.sandbox-top { margin: 0; padding-left: var(--step-5); display: grid; gap: var(--step-2); }
+.sandbox-top li { display: flex; justify-content: space-between; gap: var(--step-3); flex-wrap: wrap; }
+.sandbox-top li::marker { color: var(--accent); font-weight: 700; }
+.sandbox-top .num { font-family: var(--font-num); font-size: 13px; color: var(--muted); }
 .empty { padding: var(--step-7) var(--step-5); text-align: center; display: grid; gap: var(--step-3); justify-items: center; }
 .empty p { color: var(--muted); }
 .button { min-height: 36px; padding: 0 var(--step-4); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-2); color: var(--ink); }
