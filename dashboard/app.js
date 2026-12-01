@@ -447,6 +447,28 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  // The board's own statistics, for the footer: the typical protocol, the
+  // spread of growth, and how the watchlist splits across categories. All
+  // computed here from the rows the page already carries.
+  function boardStats() {
+    var tvls = DATA.rows.map(function (r) { return r.tvl_usd; });
+    var growths = DATA.rows.map(function (r) { return r.change_7d === null ? 0 : r.change_7d; });
+    var growers = DATA.rows.filter(function (r) { return (r.change_7d || 0) > 0; }).length;
+    var cats = {};
+    DATA.rows.forEach(function (r) { var c = r.category || 'Other'; cats[c] = (cats[c] || 0) + 1; });
+    var topCat = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; })[0];
+    return el('section', { class: 'panel stats' },
+      el('h2', { text: 'The board in numbers' }),
+      el('div', { class: 'facts' },
+        el('div', { class: 'fact' }, el('span', { text: 'Median TVL' }), el('b', { text: fmtUsd(median(tvls)) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Median seven-day growth' }), el('b', { text: fmtPct(median(growths)) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Protocols growing this week' }), el('b', { text: growers + ' of ' + DATA.board_size })),
+        el('div', { class: 'fact' }, el('span', { text: 'Largest category' }), el('b', { text: topCat + ' (' + cats[topCat] + ')' }))
+      ),
+      el('p', { class: 'sub', text: 'Snapshot ' + DATA.as_of + ' from the DefiLlama protocol index. Implied values are the radar-2 model, not prices, and no protocol paid to be ranked. The dashboard reads only data.js, which main.ts writes from the same board.' })
+    );
+  }
+
   var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
   dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
 
@@ -514,7 +536,7 @@
     shell.appendChild(lede());
     shell.appendChild(controls());
     shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
-    if (state.tab === 'pre-token') { shell.appendChild(modelPanel()); shell.appendChild(sandboxPanel()); }
+    if (state.tab === 'pre-token') { shell.appendChild(modelPanel()); shell.appendChild(sandboxPanel()); shell.appendChild(boardStats()); }
     app.appendChild(shell);
     app.setAttribute('aria-busy', 'false');
     if (!dialog.isConnected) app.appendChild(dialog);
