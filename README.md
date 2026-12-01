@@ -55,4 +55,9 @@ detail view and `board.json` always agree.
 
 Dark theme. Sortable columns (rank, implied value, TVL, 7d change, age), text search,
 category filter, chain filter, a watchlist-only toggle, a pre-token / live-token switch,
-and a detail view per protocol with the model breakdown and the full farm plan.
+and a detail view per protocol with the model breakdown, a board-median comparison
+and the full farm plan. Below the board, a model sandbox lets you move the growth
+weight, the log-scale base and the maturity horizon and see the top five recompute
+under your constants, without touching the board itself. The board downloads as CSV,
+and a statistics footer shows the board's medians, the growing share, the largest
+category and how much of the top ten the watchlist holds.
