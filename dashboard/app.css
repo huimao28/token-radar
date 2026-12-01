@@ -129,7 +129,7 @@ tbody tr[data-selected="true"] { background: var(--surface-3); }
 .sandbox-top .num { font-family: var(--font-num); font-size: 13px; color: var(--muted); }
 
 .stats { margin-top: var(--step-4); padding: var(--step-5); display: grid; gap: var(--step-3); }
-.stats .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--step-4); border-left: 0; padding-left: 0; }
+.stats .facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--step-4); border-left: 0; padding-left: 0; }
 .stats .fact { display: grid; gap: var(--step-1); }
 .stats .fact span { color: var(--muted); font-size: 12px; }
 .stats .fact b { font-size: 18px; font-weight: 650; }
