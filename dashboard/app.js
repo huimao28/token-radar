@@ -38,6 +38,14 @@
     if (days >= 365) return (days / 365).toFixed(1) + 'y';
     return Math.max(0, Math.round(days)) + 'd';
   }
+  // The middle value of a sorted list: the board's typical protocol, for the
+  // detail view's comparison. An empty list has no median.
+  function median(values) {
+    if (!values || values.length === 0) return null;
+    var sorted = values.slice().sort(function (a, b) { return a - b; });
+    var mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
 
   // __PURE_START__
   // The model in pure functions: the page recomputes a row from the snapshot figures and checks the
@@ -471,6 +479,17 @@
         el('div', null, el('span', { text: 'Implied value' }), el('b', { class: 'num', text: fmtUsd(row.implied_value_usd) }))
       ),
       el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same function scores every protocol. The page recomputes this row as ' + fmtUsd(recomputed) + (recomputed === row.implied_value_usd ? ', the same number board.json carries.' : ', which differs from the board: the data would be stale.') + ' This is an estimate, not a price.' })
+    ));
+    dialog.appendChild(el('section', { class: 'detail-section' },
+      el('h3', { text: 'How it compares' }),
+      el('div', { class: 'equation' },
+        el('div', null, el('span', { text: 'TVL vs board median' }), el('b', { class: 'num', text: fmtUsd(row.tvl_usd) + ' vs ' + fmtUsd(median(DATA.rows.map(function (x) { return x.tvl_usd; }))) })),
+        el('div', null, el('span', { text: 'Seven-day growth vs board median' }), el('b', { class: 'num', text: fmtPct(row.change_7d) + ' vs ' + fmtPct(median(DATA.rows.map(function (x) { return x.change_7d === null ? 0 : x.change_7d; }))) })),
+        el('div', null, el('span', { text: 'Age vs board median' }), el('b', { class: 'num', text: fmtAge(row.age_days) + ' vs ' + fmtAge(median(DATA.rows.map(function (x) { return x.age_days === null ? DATA.model.unknown_age_days : x.age_days; }))) })),
+        el('div', null, el('span', { text: 'Rank among watchlist' }), el('b', { class: 'num', text: WATCHLIST[row.slug] ? String(DATA.rows.filter(function (x) { return WATCHLIST[x.slug] && x.implied_value_usd >= row.implied_value_usd; }).length) + ' of ' + DATA.watchlist_size : 'early radar, below the floor' })),
+        el('div', null, el('span', { text: 'Chains it runs on' }), el('b', { class: 'num', text: String((row.chains || []).length) + ' chain' + ((row.chains || []).length === 1 ? '' : 's') }))
+      ),
+      el('p', { class: 'sub', text: 'Medians are over all ' + DATA.board_size + ' board rows. A protocol above the median on TVL and growth, and older than the median, is the kind of launch the radar is built to catch.' })
     ));
     dialog.appendChild(el('section', { class: 'detail-section' },
       el('h3', { text: 'Farm plan' }),
